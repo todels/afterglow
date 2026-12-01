@@ -142,6 +142,9 @@ uniform uint uSeed;
 uniform sampler2D uLogo;
 uniform int uLogoOn;
 uniform vec4 uLogoRect;      // frame uv: x0, y0, w, h
+uniform int uFilmOn;
+uniform vec3 uFilmLo, uFilmHi; // what pure black / pure white become (display space)
+uniform float uFilmMute;
 out vec4 o;
 
 uvec3 pcg3d(uvec3 v) {
@@ -200,6 +203,10 @@ void main() {
     }
   } else col = samp(p);
 
+  if (uFilmOn == 1) { // film / print look: muted colour, lifted tinted blacks, dimmed tinted whites
+    col = mix(col, vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), uFilmMute);
+    col = uFilmLo + col * (uFilmHi - uFilmLo);
+  }
   if (uGrOn == 1 && uGrAmt > 0.0) {
     float cell = max(uGrSize * uRef, 1.0);
     vec3 n = uGrMono == 1 ? vec3(grain(p, cell, uSeed))
@@ -489,6 +496,17 @@ export class Renderer {
     gl.uniform1f(f.u.uGrAmt, S.grain.amount / 100);
     gl.uniform1f(f.u.uGrSize, S.grain.size);
     gl.uniform1ui(f.u.uSeed, (q.seed >>> 0) + 1);
+    const fm = S.film, filmOn = !!(fm && fm.on);
+    gl.uniform1i(f.u.uFilmOn, filmOn ? 1 : 0);
+    if (filmOn) {
+      const rgb = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16) / 255 || 0);
+      const cl = (v) => Math.min(1, Math.max(0, v));
+      const lo = rgb(fm.blacks).map((v) => cl(v * fm.lift / 100));
+      const hi = rgb(fm.whites).map((v) => cl(1 + (v - 1) * fm.fade / 100));
+      gl.uniform3f(f.u.uFilmLo, lo[0], lo[1], lo[2]);
+      gl.uniform3f(f.u.uFilmHi, hi[0], hi[1], hi[2]);
+      gl.uniform1f(f.u.uFilmMute, cl(fm.muted / 100));
+    }
     const logoOn = !!(S.logo && S.logo.on && this.logo.tex);
     gl.uniform1i(f.u.uLogoOn, logoOn ? 1 : 0);
     this._bind(f, 'uLogo', 1, logoOn ? this.logo.tex : this.blank);

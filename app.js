@@ -21,6 +21,7 @@ const DEFAULTS = {
   grain:  { on: true, amount: 10, size: 1, color: 'mono', motion: 'moving' },
   video:  { zoom: 100, panX: 0, panY: 0, exposure: 0, contrast: 0, saturation: 0 },
   look:   { on: true, vignette: 80, spread: 53 },
+  film:   { on: false, look: 'green', blacks: '#162b16', whites: '#eedbed', lift: 100, fade: 100, muted: 0 },
   logo:   { on: true, size: 6.1, y: 90.2 },
   icon:   { on: true, badge: '', blend: 'hardlight', size: 45, x: 26.8, y: 40.4, zoom: 109.6, edge: 1.7 },
   icon2:  { on: true, badge: '', blend: 'hardlight', size: 45, x: 47, y: 40.4, zoom: 109.6, edge: 1.7 },
@@ -565,6 +566,15 @@ function iconSection(k, title) {
     { type: 'slider', key: k + '.edge', label: 'Edge', min: 0, max: 10, step: 0.1 },
   ] };
 }
+// Film looks: blacks lifted to a dark tint, whites dimmed to a pale one (print / faded film).
+// Green is measured off the Star-Crossed poster: black sky #162B16, highlights #EEDBED.
+const FILM_LOOKS = {
+  green: { label: 'Green', blacks: '#162b16', whites: '#eedbed' },
+  teal:  { label: 'Teal',  blacks: '#0e2629', whites: '#f3e4cc' },
+  warm:  { label: 'Warm',  blacks: '#2b1a10', whites: '#f4e6cb' },
+  plum:  { label: 'Plum',  blacks: '#24122a', whites: '#f1e2d6' },
+  matte: { label: 'Matte', blacks: '#222222', whites: '#e9e9e9' },
+};
 const SECTIONS = [
   { key: 'design', title: 'Design', rows: [
     { type: 'custom', build: (p) => buildTextRows(p) },
@@ -612,6 +622,14 @@ const SECTIONS = [
       { key: 'grain.motion', opts: [['moving', 'Moving'], ['static', 'Static']] },
     ] },
   ] },
+  { key: 'film', title: 'Film', toggle: true, rows: [
+    { type: 'segs', segs: [{ key: 'film.look', get: filmLookNow, opts: Object.keys(FILM_LOOKS).map((k) => [k, FILM_LOOKS[k].label]), onChange: setFilmLook }] },
+    { type: 'color', key: 'film.blacks', label: 'Blacks', title: 'What pure black turns into' },
+    { type: 'color', key: 'film.whites', label: 'Whites', title: 'What pure white turns into' },
+    { type: 'slider', key: 'film.lift', label: 'Lift', min: 0, max: 200, step: 1 },
+    { type: 'slider', key: 'film.fade', label: 'Fade', min: 0, max: 200, step: 1 },
+    { type: 'slider', key: 'film.muted', label: 'Muted', min: 0, max: 100, step: 1 },
+  ] },
   { key: 'look', title: 'Vignette', toggle: true, rows: [
     { type: 'slider', key: 'look.vignette', label: 'Amount', min: 0, max: 100, step: 1 },
     { type: 'slider', key: 'look.spread', label: 'Spread', min: 0, max: 100, step: 1 },
@@ -628,6 +646,12 @@ const SECTIONS = [
 
 const side = $('side');
 const controls = [];
+function filmLookNow() {
+  for (const k of Object.keys(FILM_LOOKS)) if (FILM_LOOKS[k].blacks === S.film.blacks && FILM_LOOKS[k].whites === S.film.whites) return k;
+  return '';
+}
+function setFilmLook(k) { Object.assign(S.film, { blacks: FILM_LOOKS[k].blacks, whites: FILM_LOOKS[k].whites }); changed(); }
+
 const sectionEls = {};
 const decimals = (step) => { const s = String(step); return s.includes('.') ? s.split('.')[1].length : 0; };
 const fmt = (v, step) => String(+v.toFixed(decimals(step)));
@@ -708,6 +732,41 @@ function buildSlider(row, spec, secKey) {
     num.value = fmt(getP(spec.key), step);
   });
   controls.push(() => { paint(getP(spec.key)); if (spec.show) row.classList.toggle('hidden', !spec.show()); });
+}
+
+function buildColor(row, spec, secKey) {
+  const lab = document.createElement('label'); lab.textContent = spec.label; if (spec.title) lab.title = spec.title;
+  const box = document.createElement('div'); box.className = 'color';
+  const pick = document.createElement('input'); pick.type = 'color'; if (spec.title) pick.title = spec.title;
+  const hex = document.createElement('input'); hex.type = 'text'; hex.className = 'hex'; hex.spellcheck = false; hex.maxLength = 7;
+  box.append(pick, hex);
+  row.append(lab, box);
+  const norm = (v) => {
+    v = String(v).trim().toLowerCase().replace(/^#/, '');
+    if (/^[0-9a-f]{3}$/.test(v)) v = v.replace(/./g, (c) => c + c);
+    return /^[0-9a-f]{6}$/.test(v) ? '#' + v : null;
+  };
+  function commit(v) {
+    v = norm(v);
+    if (!v || v === getP(spec.key)) return;
+    setP(spec.key, v);
+    if (S[secKey] && 'on' in S[secKey] && !S[secKey].on) { S[secKey].on = true; syncSection(secKey); }
+    changed();
+  }
+  pick.addEventListener('input', () => commit(pick.value));
+  hex.addEventListener('focus', () => hex.select());
+  hex.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') hex.blur();
+    else if (e.key === 'Escape') { hex.value = getP(spec.key).slice(1).toUpperCase(); hex.blur(); }
+  });
+  hex.addEventListener('blur', () => { commit(hex.value); hex.value = getP(spec.key).slice(1).toUpperCase(); });
+  controls.push(() => {
+    const v = getP(spec.key);
+    if (pick.value !== v) pick.value = v;
+    if (document.activeElement !== hex) hex.value = v.slice(1).toUpperCase();
+    if (spec.show) row.classList.toggle('hidden', !spec.show());
+  });
 }
 
 function buildSeg(parent, spec, secKey, onChange) {
@@ -800,6 +859,7 @@ for (const sec of SECTIONS) {
     const row = document.createElement('div');
     if (r.type === 'custom') { r.build(rows); continue; }
     if (r.type === 'slider') { row.className = 'row'; buildSlider(row, r, sec.key); }
+    else if (r.type === 'color') { row.className = 'row'; buildColor(row, r, sec.key); }
     else {
       row.className = 'row tools';
       if (r.label) { const l = document.createElement('span'); l.className = 'seg-label'; l.textContent = r.label; if (r.title) l.title = r.title; row.appendChild(l); }

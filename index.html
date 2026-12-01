@@ -146,6 +146,15 @@ input[type="checkbox"].switch:focus { outline: none; }
 .num { width: 40px; height: 22px; padding: 0 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; text-align: right; user-select: text; }
 .num:hover { border-color: var(--line2); }
 .num:focus { outline: none; border-color: var(--brand); }
+.row .color { grid-column: 2 / 4; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.color input[type=color] { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line2); border-radius: 5px; background: none; cursor: pointer; flex: none; }
+.color input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; }
+.color input[type=color]::-webkit-color-swatch { border: none; border-radius: 3px; }
+.color input[type=color]::-moz-color-swatch { border: none; border-radius: 3px; }
+.color input[type=color]:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--brand); }
+.color .hex { flex: 1; min-width: 0; height: 22px; padding: 0 6px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; text-transform: uppercase; user-select: text; }
+.color .hex:hover { border-color: var(--line2); }
+.color .hex:focus { outline: none; border-color: var(--brand); }
 
 /* stage */
 .center { flex: 1; min-width: 0; display: flex; flex-direction: column; }

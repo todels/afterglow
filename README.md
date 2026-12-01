@@ -37,6 +37,8 @@ The text uses A-OTF Shin Go Pro M. It is a licensed font, so it is not in this r
    **Icon 2** is a second picture with the same controls, for partner posts with two logos. The first picture you add goes right next to Icon 1 (same size and height, slightly overlapping); move it from there.
 4. **Logo** (optional): Add logo takes an SVG or PNG (white on transparent). It sits at the bottom centre on top of everything, with no aberration or grain, like the logo layer in the Figma post. Size is % of the frame height. It is stored in that browser.
 5. Tweak the panels. Double-click a slider to reset it.
+
+   **Film** (off by default) is a faded print / vintage grade over the whole frame, applied after the aberration and under the grain (the logo stays clean). Blacks is what pure black turns into, Whites what pure white turns into; everything in between is remapped between the two, so the shadows get a tint and nothing is fully black or white. Green is measured off the Star-Crossed poster (black sky #162B16, highlights #EEDBED); Teal, Warm, Plum and Matte are other starting points. Lift scales the Blacks colour (200 = twice as lifted), Fade moves white toward the Whites colour (200 = twice as far), Muted takes colour out before the grade.
 6. **Trim** with the two handles on the timeline.
 7. **Export MP4**. Renders every frame at full quality, then downloads.
 
